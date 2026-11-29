@@ -4,21 +4,44 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<!-- HRクラウド社内ログイン（CS・FS共通。2026-11-10）
+<!-- HRクラウド社内ログイン（CS・FS共通。2026-11-10／通行証 2026-11-29）
      会社のGoogleアカウント（@hr-cloud.co.jp）でログインしてもらい、GAS（script.google.com）への読み込みにだけ
-     ログインの証明（IDトークン）を自動で付ける。GAS側（HRC認証.gs）で本物か確かめて、社内の人にだけデータを返す。
-     ログインの証明はこのタブの間だけ保存（sessionStorage）。2回目以降は自動でログインされる。 -->
+     ログインの証明を自動で付ける。GAS側（HRC認証.gs）で本物か確かめて、社内の人にだけデータを返す。
+     2026-11-29：Googleの証明は1時間で切れるので、1回ログインしたらGASから「通行証」（12時間有効）を受け取り、
+     ブラウザに保存して使う（localStorage。タブを閉じても有効）。ログインは12時間に1回で済む。 -->
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 (function(){
   var CLIENT_ID = '134152112182-j4ou4dop3mblgh3h11avv5f5d0qhptj9.apps.googleusercontent.com';   /* 秘密の値ではない */
-  var DOMAIN = 'hr-cloud.co.jp', KEY = 'hrc_idt';
+  var DOMAIN = 'hr-cloud.co.jp', KEY = 'hrc_idt', PKEY = 'hrc_pass';
   function payload(t){ try{ var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(p)))); }catch(e){ return null; } }
   function okMail(p){ return p && String(p.email||'').toLowerCase().slice(-(DOMAIN.length+1)) === '@'+DOMAIN; }
   function valid(t){ var p = t && payload(t); return !!(p && okMail(p) && p.exp*1000 > Date.now() + 120000); }
   var tok = null; try{ tok = sessionStorage.getItem(KEY); }catch(e){}
   if(!valid(tok)) tok = null;
   var waiting = false, ov = null, inited = false;
+  var origFetch = window.fetch.bind(window);
+
+  /* 通行証（GASごとに1枚）。形：{ "GASのURL": { p:通行証, x:期限(ミリ秒), e:メール } } */
+  var passes = {}; try{ passes = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; }catch(e){ passes = {}; }
+  function savePasses(){ try{ localStorage.setItem(PKEY, JSON.stringify(passes)); }catch(e){} }
+  function baseOf(u){ return String(u).split('#')[0].split('?')[0]; }
+  function getPass(b){ var r = passes[b]; return (r && r.p && r.x > Date.now() + 60000) ? r.p : null; }
+  function dropPass(b){ passes[b] = { p:null, x:0 }; savePasses(); }
+  var noPass = {}, issuing = {};
+  /* Googleの証明を通行証に引き換える。返り値：通行証／'OLD'（GASが古い版）／null（だめ） */
+  function issue(b){
+    if(issuing[b]) return issuing[b];
+    issuing[b] = origFetch(b + '?id_token=' + encodeURIComponent('hrcissue.' + tok)).then(function(r){ return r.text(); }).then(function(t){
+      var j = null; try{ j = JSON.parse(t); }catch(e){}
+      if(j && j.ok && j.hrc_pass){ passes[b] = { p:j.hrc_pass, x:Number(j.exp)||0, e:j.email||'' }; savePasses(); return j.hrc_pass; }
+      if(j && j.error === 'forbidden_user'){ var p = payload(tok); show('このアカウント（' + ((p&&p.email)||'') + '）には、このダッシュボードを見る許可がありません。深津へ連絡をお願いします'); return null; }
+      if(j && j.error === 'login_expired' && valid(tok)){ noPass[b] = true; return 'OLD'; }   /* GASが通行証に未対応（古い版）→ 今までどおりGoogleの証明で読む */
+      return null;
+    }).catch(function(){ return null; }).then(function(v){ delete issuing[b]; return v; });
+    return issuing[b];
+  }
+  function expired(msg){ try{ sessionStorage.removeItem(KEY); }catch(e){} tok = null; waiting = true; show(msg); }
 
   function show(msg){
     if(!ov){
@@ -55,31 +78,46 @@
     }
   }
   function isGas(u){ return /^https:\/\/script\.google(usercontent)?\.com\//.test(u); }
-  var origFetch = window.fetch.bind(window);
-  window.fetch = function(input, opt){
-    var url = typeof input === 'string' ? input : (input && input.url) || '';
-    if(!isGas(url)) return origFetch(input, opt);
-    if(!valid(tok)){ if(!waiting){ waiting = true; show(); } return new Promise(function(){}); }   /* ログインまで待つ（ログイン後に読み込み直す） */
+  /* 証明（通行証かGoogleの証明）を付けて読む */
+  function send(input, opt, url, b, cred){
     opt = Object.assign({}, opt || {});
     var m = String(opt.method || 'GET').toUpperCase();
     var req;
     if(m === 'GET'){
-      url += (url.indexOf('?') >= 0 ? '&' : '?') + 'id_token=' + encodeURIComponent(tok);
+      url += (url.indexOf('?') >= 0 ? '&' : '?') + 'id_token=' + encodeURIComponent(cred);
       req = origFetch(url, opt);
     } else {
-      if(typeof opt.body === 'string'){ try{ var b = JSON.parse(opt.body); b.id_token = tok; opt.body = JSON.stringify(b); }catch(e){} }
+      if(typeof opt.body === 'string'){ try{ var body = JSON.parse(opt.body); body.id_token = cred; opt.body = JSON.stringify(body); }catch(e){} }
       req = origFetch(typeof input === 'string' ? url : input, opt);
     }
     /* GASが断ったとき（閲覧の許可がない・ログインの期限切れ）は、わかる言葉で表示する（2026-11-10） */
     return req.then(function(r){
       try{ if(r.type !== 'opaque') r.clone().text().then(function(t){
-        if(/"error"\s*:\s*"forbidden_user"/.test(t)){ var p = payload(tok); show('このアカウント（' + ((p&&p.email)||'') + '）には、このダッシュボードを見る許可がありません。深津へ連絡をお願いします'); }
-        else if(/"error"\s*:\s*"(login_expired|login_required)"/.test(t)){ try{ sessionStorage.removeItem(KEY); }catch(e){} tok = null; show('ログインの有効期限が切れました。もう一度ログインしてください'); }
+        if(/"error"\s*:\s*"forbidden_user"/.test(t)){ var rec = passes[b] || {}, p = payload(tok); show('このアカウント（' + (rec.e || (p&&p.email) || '') + '）には、このダッシュボードを見る許可がありません。深津へ連絡をお願いします'); }
+        else if(/"error"\s*:\s*"(login_expired|login_required)"/.test(t)){ dropPass(b); expired('ログインの有効期限が切れました。もう一度ログインしてください'); }
       }).catch(function(){}); }catch(e){}
       return r;
     });
+  }
+  window.fetch = function(input, opt){
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if(!isGas(url)) return origFetch(input, opt);
+    var b = baseOf(url);
+    if(!(b in passes)){ passes[b] = { p:null, x:0 }; savePasses(); }                  /* このページが使うGASを覚えておく */
+    var pass = getPass(b);
+    if(pass) return send(input, opt, url, b, pass);                                   /* 通行証があれば、Googleのログインなしで読める */
+    if(!valid(tok)){ if(!waiting){ waiting = true; show(); } return new Promise(function(){}); }   /* ログインまで待つ（ログイン後に読み込み直す） */
+    if(noPass[b]) return send(input, opt, url, b, tok);
+    return issue(b).then(function(v){
+      if(v === 'OLD') return send(input, opt, url, b, tok);
+      if(v) return send(input, opt, url, b, v);
+      if(!(ov && ov.style.display !== 'none')) expired('ログインを確かめられませんでした。もう一度ログインしてください');
+      return new Promise(function(){});
+    });
   };
-  window.HRC_LOGOUT = function(){ try{ sessionStorage.removeItem(KEY); }catch(e){} if(window.google && google.accounts) google.accounts.id.disableAutoSelect(); location.reload(); };
+  /* ログインした直後に、このページが使うGASの通行証をまとめて受け取っておく（あとから別のGASを読むときに聞かれないように） */
+  if(valid(tok)) Object.keys(passes).forEach(function(b){ if(isGas(b) && !getPass(b)) issue(b); });
+  window.HRC_LOGOUT = function(){ try{ sessionStorage.removeItem(KEY); localStorage.removeItem(PKEY); }catch(e){} if(window.google && google.accounts) google.accounts.id.disableAutoSelect(); location.reload(); };
 })();
 </script>
 
