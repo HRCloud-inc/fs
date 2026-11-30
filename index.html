@@ -6941,6 +6941,45 @@ const IS_KPI_MGMT_DEFS = [
   { key: 'unknown',  label: '管理方法不明',             color: '#a8b2c1', lightBg: '#eef1f6' },
 ];
 
+// ★ 2026-11-30 アポ取得数の詳細は「リードソース別」に置き換え（だいけんさん決定）。
+//   区分は予実MTG資料 is_13期「アポ獲得数_リードソース別」「アポ獲得数_当月リード_リードソース別」と同じ
+//   （.claude/scripts/is_yojitsu_monthly.js の cat() と同じ判定）。
+//   アポ作成月＝リード作成月なら リードソースで分け、違えば ナーチャリング（再アップ案件TRUE＝リサイクル／それ以外＝リード）。
+//   同一企業別担当者・代理店・空欄などは当月でもナーチャリング。
+const IS_APO_SRC_DEFS = [
+  { key: 'cur',    label: '当月リード',     color: '#15803d', lightBg: '#dcfce7', subs: ['organic', 'Paid', '外部資料請求', 'セミナー', 'WPダウンロード', 'SEO'] },
+  { key: 'expo',   label: '展示会',         color: '#c2410c', lightBg: '#ffedd5' },
+  { key: 'nurt',   label: 'ナーチャリング', color: '#4338ca', lightBg: '#e0e7ff', subs: ['リード', 'リサイクル'] },
+  { key: 'tele',   label: '新規テレアポ',   color: '#2575f0', lightBg: '#eaf3fe' },
+  { key: 'agency', label: 'テレアポ代行',   color: '#5a6577', lightBg: '#eef1f6' },
+  { key: 'ref',    label: 'リファラル',     color: '#be185d', lightBg: '#fce7f3' },
+];
+const _APO_SDR_SRC = {
+  organic:        ['オーガニック', 'organic', 'コーポレートサイト', 'ダイレクトリード', 'Bing Natural Search', 'Google Natural Search', 'yahoo', 'google'],
+  Paid:           ['facebook広告', 'gdn', 'Google Ad', 'Google AdWords', 'yda', 'リスティング系', 'facebook', 'FB', 'youtube(直接)'],
+  外部資料請求:   ['BizHint', 'BOWNOW', 'BOXIL', 'HRpro', 'ITトレンド', 'ITtrend', 'LISKUL', 'manegy', 'PRONI', 'アスピック', 'aspic', 'アポロsales', 'デジタル化の窓口', 'ビジトラ', 'ミツカル', 'ミツモア', '企業LOG', '人事バンク', '日本の人事部', 'qeee', 'find', 'Jobspring', 'LinkedIn', 'bizplay'],
+  セミナー:       ['セミナー', 'seminar', 'カンファレンス（オンライン含む）', 'オンライン新卒フォーラム'],
+  WPダウンロード: ['WP'],
+  SEO:            ['SEO'],
+};
+const _APO_SDR_IDX = {};
+Object.entries(_APO_SDR_SRC).forEach(([k, arr]) => arr.forEach(s => { _APO_SDR_IDX[s] = k; }));
+const _APO_REFERRAL = new Set(['IS保有企業さんからのご紹介', 'リファラル', '既存顧客', '過去リード']);
+function _apoYm(dt) { return (dt instanceof Date && !isNaN(dt)) ? dt.getFullYear() * 100 + dt.getMonth() : null; }
+function _apoSrcCategory(d) {
+  const a = _apoYm(d.apoCreatedDate), l = _apoYm(d.leadCreatedDate);
+  const s = String(d.leadSource || '').trim();
+  if (a !== null && a === l) {
+    if (s === '新規テレアポ') return { key: 'tele', sub: null };
+    if (s === 'テレアポ代行') return { key: 'agency', sub: null };
+    if (_APO_REFERRAL.has(s)) return { key: 'ref', sub: null };
+    if (s.startsWith('展示会')) return { key: 'expo', sub: null };
+    if (_APO_SDR_IDX[s]) return { key: 'cur', sub: _APO_SDR_IDX[s] };
+  }
+  return { key: 'nurt', sub: d.reupload ? 'リサイクル' : 'リード' };
+}
+function _isKpiDefsFor(kpiKey) { return kpiKey === 'apo' ? IS_APO_SRC_DEFS : IS_KPI_MGMT_DEFS; }
+
 const IS_STAGE_DEFS = [
   { key: 'S',  label: 'S',  color: '#10b981', textColor: '#065f46', bg: '#d1fae5' },
   { key: 'A',  label: 'A',  color: '#0a5bd3', textColor: '#0b4196', bg: '#eaf3fe' },
@@ -7304,8 +7343,12 @@ function _encUC(s) { return encodeURIComponent(String(s == null ? '' : s)).repla
 // 集計だけ保持（カード内には詳細を表示しない）
 function renderIsKpiDetail(key, deals) {
   const byMgmt = {};
-  IS_KPI_MGMT_DEFS.forEach(g => { byMgmt[g.key] = []; });
-  deals.forEach(d => { byMgmt[getDealMgmtCategory(d)].push(d); });
+  _isKpiDefsFor(key).forEach(g => { byMgmt[g.key] = []; });
+  // ★ 2026-11-30 アポ取得数はリードソース別（_apoSrcCategory）、それ以外は従来どおり管理方法別
+  deals.forEach(d => {
+    const k = key === 'apo' ? _apoSrcCategory(d).key : getDealMgmtCategory(d);
+    (byMgmt[k] || (byMgmt[k] = [])).push(d);
+  });
   _isKpiDetailCache[key] = byMgmt;
   _isKpiRawCache[key] = deals.slice();  // ★ 生deal保持（実施数のリードソース別表示用）
 }
@@ -7341,9 +7384,20 @@ function openIsKpiDetailModal(kpiKey) {
   if (total === 0) {
     body.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">該当案件がありません</p>';
   } else {
-    const activeGroups = IS_KPI_MGMT_DEFS.filter(g => (byMgmt[g.key] || []).length > 0);
+    const isApo = kpiKey === 'apo';
+    const defs = _isKpiDefsFor(kpiKey);
+    // アポ取得数は0件の区分もカードを出す（予実MTG資料の行と同じ並びで見られるように）
+    const activeGroups = isApo ? defs : defs.filter(g => (byMgmt[g.key] || []).length > 0);
     const cards = activeGroups.map(g => {
-      const list = byMgmt[g.key];
+      const list = byMgmt[g.key] || [];
+      // ★ 2026-11-30 当月リード／ナーチャリングは内訳（小区分）を件数つきで出す（0件も出す）
+      const subRows = (isApo && g.subs) ? g.subs.map(sk => {
+        const c = list.filter(d => _apoSrcCategory(d).sub === sk).length;
+        return `
+          <div style="display:flex;justify-content:space-between;padding:2px 0 2px 12px;font-size:11px;color:${c ? '#5a6577' : '#cdd5e0'};">
+            <span>↳ ${_escapeHtml(sk)}</span><span style="font-weight:700;color:${c ? g.color : '#cdd5e0'};">${c}件</span>
+          </div>`;
+      }).join('') : '';
       const stageRows = IS_STAGE_DEFS.map(st => {
         const cnt = list.filter(d => d.stage === st.key).length;
         if (!cnt) return '';
@@ -7367,12 +7421,19 @@ function openIsKpiDetailModal(kpiKey) {
           <div style="font-size:22px;font-weight:700;color:#28303d;line-height:1.1;margin-bottom:10px;">
             ${list.length}<span style="font-size:13px;font-weight:400;color:#a8b2c1;margin-left:3px;">件</span>
           </div>
+          ${subRows ? `<div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #e2e7ef;">${subRows}</div>` : ''}
           <div>${stageRows || '<span style="font-size:11px;color:#cdd5e0;">内訳なし</span>'}</div>
         </div>`;
     }).join('');
 
+    // ★ 2026-11-30 アポ取得数は構成比（is_13期の「構成比」と同じ割合）を下に出す
+    const shareHtml = isApo ? `
+      <div style="margin-top:12px;font-size:11px;color:#5a6577;">構成比：${defs.map(g => {
+        const c = (byMgmt[g.key] || []).length;
+        return `${_escapeHtml(g.label)} ${total ? (c / total * 100).toFixed(1) : '0.0'}%`;
+      }).join('・')}</div>` : '';
     body.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">${cards}</div>
+      <div style="display:grid;grid-template-columns:${isApo ? 'repeat(3,minmax(0,1fr))' : 'repeat(auto-fill,minmax(200px,1fr))'};gap:12px;">${cards}</div>${shareHtml}
     `;
   }
 
@@ -7388,7 +7449,7 @@ function openIsKpiLevel3(kpiKey, mgmtKey) {
   const body   = document.getElementById('isKpiDetailModal-body');
   if (!modal || !body) return;
 
-  const gDef = IS_KPI_MGMT_DEFS.find(g => g.key === mgmtKey);
+  const gDef = _isKpiDefsFor(kpiKey).find(g => g.key === mgmtKey);
   const list = (_isKpiDetailCache[kpiKey] || {})[mgmtKey] || [];
   if (!gDef || !list.length) return;
 
