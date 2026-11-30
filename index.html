@@ -6966,8 +6966,12 @@ const _APO_SDR_IDX = {};
 Object.entries(_APO_SDR_SRC).forEach(([k, arr]) => arr.forEach(s => { _APO_SDR_IDX[s] = k; }));
 const _APO_REFERRAL = new Set(['IS保有企業さんからのご紹介', 'リファラル', '既存顧客', '過去リード']);
 function _apoYm(dt) { return (dt instanceof Date && !isNaN(dt)) ? dt.getFullYear() * 100 + dt.getMonth() : null; }
-function _apoSrcCategory(d) {
-  const a = _apoYm(d.apoCreatedDate), l = _apoYm(d.leadCreatedDate);
+// ★ 2026-11-30 ヨミ化数も同じ区分に（is_13期「ヨミ獲得数_リードソース別」）。基準月＝ヨミ/未ヨミ決着月、
+//   ナーチャリングの小区分の名前だけ違う（再アップ案件TRUE＝再アップ／それ以外＝掘り起し）。
+const IS_YOMI_SRC_DEFS = IS_APO_SRC_DEFS.map(g => g.key === 'nurt' ? Object.assign({}, g, { subs: ['掘り起し', '再アップ'] }) : g);
+function _apoSrcCategory(d, kind) {
+  const isYomi = kind === 'yomi';
+  const a = _apoYm(isYomi ? d.yomiDecidedDate : d.apoCreatedDate), l = _apoYm(d.leadCreatedDate);
   const s = String(d.leadSource || '').trim();
   if (a !== null && a === l) {
     if (s === '新規テレアポ') return { key: 'tele', sub: null };
@@ -6976,9 +6980,11 @@ function _apoSrcCategory(d) {
     if (s.startsWith('展示会')) return { key: 'expo', sub: null };
     if (_APO_SDR_IDX[s]) return { key: 'cur', sub: _APO_SDR_IDX[s] };
   }
+  if (isYomi) return { key: 'nurt', sub: d.reupload ? '再アップ' : '掘り起し' };
   return { key: 'nurt', sub: d.reupload ? 'リサイクル' : 'リード' };
 }
-function _isKpiDefsFor(kpiKey) { return kpiKey === 'apo' ? IS_APO_SRC_DEFS : IS_KPI_MGMT_DEFS; }
+function _isSrcKpi(kpiKey) { return kpiKey === 'apo' || kpiKey === 'yomi'; }
+function _isKpiDefsFor(kpiKey) { return kpiKey === 'apo' ? IS_APO_SRC_DEFS : kpiKey === 'yomi' ? IS_YOMI_SRC_DEFS : IS_KPI_MGMT_DEFS; }
 
 const IS_STAGE_DEFS = [
   { key: 'S',  label: 'S',  color: '#10b981', textColor: '#065f46', bg: '#d1fae5' },
@@ -7346,7 +7352,7 @@ function renderIsKpiDetail(key, deals) {
   _isKpiDefsFor(key).forEach(g => { byMgmt[g.key] = []; });
   // ★ 2026-11-30 アポ取得数はリードソース別（_apoSrcCategory）、それ以外は従来どおり管理方法別
   deals.forEach(d => {
-    const k = key === 'apo' ? _apoSrcCategory(d).key : getDealMgmtCategory(d);
+    const k = _isSrcKpi(key) ? _apoSrcCategory(d, key).key : getDealMgmtCategory(d);
     (byMgmt[k] || (byMgmt[k] = [])).push(d);
   });
   _isKpiDetailCache[key] = byMgmt;
@@ -7384,7 +7390,7 @@ function openIsKpiDetailModal(kpiKey) {
   if (total === 0) {
     body.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">該当案件がありません</p>';
   } else {
-    const isApo = kpiKey === 'apo';
+    const isApo = _isSrcKpi(kpiKey);   // ★ 2026-11-30 アポ取得数・ヨミ化数はリードソース別
     const defs = _isKpiDefsFor(kpiKey);
     // アポ取得数は0件の区分もカードを出す（予実MTG資料の行と同じ並びで見られるように）
     const activeGroups = isApo ? defs : defs.filter(g => (byMgmt[g.key] || []).length > 0);
@@ -7392,7 +7398,7 @@ function openIsKpiDetailModal(kpiKey) {
       const list = byMgmt[g.key] || [];
       // ★ 2026-11-30 当月リード／ナーチャリングは内訳（小区分）を件数つきで出す（0件も出す）
       const subRows = (isApo && g.subs) ? g.subs.map(sk => {
-        const c = list.filter(d => _apoSrcCategory(d).sub === sk).length;
+        const c = list.filter(d => _apoSrcCategory(d, kpiKey).sub === sk).length;
         return `
           <div style="display:flex;justify-content:space-between;padding:2px 0 2px 12px;font-size:11px;color:${c ? '#5a6577' : '#cdd5e0'};">
             <span>↳ ${_escapeHtml(sk)}</span><span style="font-weight:700;color:${c ? g.color : '#cdd5e0'};">${c}件</span>
