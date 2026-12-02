@@ -614,7 +614,9 @@ document.addEventListener('DOMContentLoaded',function(){var ic=document.getEleme
 
           <!-- 5 -->
           <div>
-            <p class="font-bold text-slate-700 mb-1">5. 着地予想モデル（デフォルト勝率）</p>
+            <p class="font-bold text-slate-700 mb-1">5. 着地予想モデル</p>
+            <p class="text-slate-500 mb-1">2026-12-02 から、画面の着地予想は<b>新方式（残り週数別）</b>をメインに表示。その下に<b style="color:#7c3aed;">季節性つき</b>（参考）を併記。下の勝率表（現行の計算）は、新方式の学習データが足りない期間の代用と、毎週の予想記録（予実誤差モニター）にだけ使う。</p>
+            <p class="font-bold text-slate-600 mb-1">現行の計算（参考・デフォルト勝率）</p>
             <table class="border-collapse text-[11px]">
               <thead><tr class="bg-slate-50"><th class="border border-slate-200 px-2 py-1">ステージ</th><th class="border border-slate-200 px-2 py-1">勝率</th></tr></thead>
               <tbody>
@@ -627,12 +629,12 @@ document.addEventListener('DOMContentLoaded',function(){var ic=document.getEleme
               </tbody>
             </table>
             <p class="text-slate-400 mt-1">検討サービス別（新卒/中途/新卒・中途）に個別設定可能。⚙️ボタンから変更・ブラウザ保存。</p>
-            <p class="font-bold text-slate-700 mt-2 mb-1">🧪 新方式（残り週数別・2026-10 試験運用・現行と併記）</p>
+            <p class="font-bold text-slate-700 mt-2 mb-1">🎯 新方式（残り週数別・2026-12-02 からメイン）</p>
             <ul class="space-y-0.5 text-slate-500 list-disc list-inside">
               <li>予想＝ 受注済み ＋ Σ 案件金額 ×「月末の残り週数とステージから見た、その月のうちに受注する確率」 ＋ これから入る見込み</li>
               <li>確率・見込み額は、直近6か月の決着済みの月について「月末の何週前に、どのステージだった案件が、その月に受注したか」から毎回自動で学習（翌月以降の予定からの前倒し・Eからの昇格も同じ方法で見込む）</li>
               <li>これから入る見込み＝その時点のパイプラインに無いのに、その月に受注した分の平均。担当者には過去の“予定外の受注”の割合で配分</li>
-              <li>幅＝学習月を1か月ずつ伏せて予想したときの平均誤差（残り週数別）。季節性（昨対同月）つきの案も記録し、2か月続けて現行より当たる方をメインに切り替える</li>
+              <li>幅＝学習月を1か月ずつ伏せて予想したときの平均誤差（残り週数別）。季節性つき＝これから入る見込みを「去年の同じ月の受注 ÷ 学習月の去年同月の平均」で補正した参考値（判定・バッジには使わない）</li>
             </ul>
           </div>
 
@@ -670,7 +672,7 @@ document.addEventListener('DOMContentLoaded',function(){var ic=document.getEleme
             </div>
             <ul class="mt-1 space-y-0.5 text-slate-500 list-disc list-inside">
               <li>E最終受注率：初期値 <b>10%</b>（⚙️から手動変更可）</li>
-              <li>BASE着地予想には含めない → <b>E込み最大着地</b> として別表示</li>
+              <li>現行の計算でのみ使用（2026-12-02 に「E込み最大」の表示は削除。新方式はEからの受注も確率に含めて見込む）</li>
               <li>将来：リードソース別設定を追加予定（オーガニック約20%、テレアポ約5%）</li>
             </ul>
           </div>
@@ -681,9 +683,9 @@ document.addEventListener('DOMContentLoaded',function(){var ic=document.getEleme
             <table class="border-collapse text-[11px]">
               <thead><tr class="bg-slate-50"><th class="border border-slate-200 px-2 py-1">バッジ</th><th class="border border-slate-200 px-2 py-1">条件</th></tr></thead>
               <tbody>
-                <tr><td class="border border-slate-200 px-2 py-1">✅ 確定圏</td><td class="border border-slate-200 px-2 py-1">BASE着地予想 ≥ 目標100%</td></tr>
-                <tr><td class="border border-slate-200 px-2 py-1">📋 E次第で達成可能</td><td class="border border-slate-200 px-2 py-1">E込み着地 ≥ 目標100%</td></tr>
-                <tr><td class="border border-slate-200 px-2 py-1">⚠️ 積み増し必要</td><td class="border border-slate-200 px-2 py-1">E込みでも100%未達</td></tr>
+                <tr><td class="border border-slate-200 px-2 py-1">✅ 確定圏</td><td class="border border-slate-200 px-2 py-1">着地予想（新方式）≥ 目標100%</td></tr>
+                <tr><td class="border border-slate-200 px-2 py-1">📋 幅の上側なら達成</td><td class="border border-slate-200 px-2 py-1">新方式＋過去の誤差（幅の上側）≥ 目標100%</td></tr>
+                <tr><td class="border border-slate-200 px-2 py-1">⚠️ 積み増し必要</td><td class="border border-slate-200 px-2 py-1">幅の上側でも100%未達</td></tr>
               </tbody>
             </table>
           </div>
@@ -934,23 +936,25 @@ document.addEventListener('DOMContentLoaded',function(){var ic=document.getEleme
     <!-- ★ 2026-10-17 売上着地予想を1段（売上目標と同じ高さ）に収めるコンパクト表示。IDと計算は従来のまま -->
     <div class="kpi-card fskpi-land bg-white rounded-xl shadow-sm p-4 border-l-4 border-sky-400">
       <div class="flex items-center justify-between mb-1">
-        <p class="text-xs text-slate-500" title="D以上の確定パイプから計算した着地予想"><i class="ti ti-target" style="color:var(--cyan);"></i> 売上着地予想</p>
+        <p class="text-xs text-slate-500" title="新方式（残り週数別）の着地予想。受注済み＋今ある案件から＋前倒し・E＋これから入る見込み"><i class="ti ti-target" style="color:var(--cyan);"></i> 売上着地予想</p>
         <button onclick="openWinRatesModal()" class="text-slate-400 hover:text-sky-700 text-sm leading-none" title="勝率を設定"><i class="ti ti-settings"></i></button>
       </div>
-      <!-- BASE (D以上) -->
-      <div class="flex items-baseline gap-1.5" title="D以上の確定パイプ">
+      <!-- メイン：新方式（学習データが足りない期間だけ現行で代用） -->
+      <div class="flex items-baseline gap-1.5" id="kpi-land-main" title="新方式（残り週数別）の着地予想">
         <p id="kpi-land-amount" class="text-lg font-bold text-slate-800">¥0</p>
         <span id="kpi-land-rate" class="text-sm font-bold text-sky-700">0%</span>
       </div>
       <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1"><div id="kpi-land-bar" class="progress-bar h-1.5 rounded-full bg-sky-600" style="width:0%"></div></div>
+      <!-- ★ 2026-12-02 着地予想のメインを新方式（残り週数別）に切り替え。現行・E込み最大・タイミング補正は画面から削除（毎週の予想記録には現行も残す） -->
       <div class="fsland-rows">
-        <!-- E込み -->
-        <div class="fsland-row" id="fsland-row-e" title="E込み最大着地"><span class="lb">E込み最大</span><span class="vl"><b id="kpi-lande-amount">¥0</b><em id="kpi-lande-rate" class="text-sky-700">0%</em></span><span id="kpi-land-ratio" style="display:none"></span></div>
-        <!-- タイミング補正後（参考・併記）。2026-06-16 追加 -->
-        <div id="kpi-land-timed-wrap" class="fsland-row hidden" title="タイミング補正後（参考）"><span class="lb"><i class="ti ti-calendar"></i> タイミング補正</span><span class="vl"><b id="kpi-land-timed" class="text-amber-700">¥0</b><em id="kpi-land-timed-rate" class="text-amber-600">0%</em></span><span id="kpi-land-timed-note" style="display:none"></span></div>
-        <!-- ★ 2026-10-02 新方式（残り週数別・試験運用）。幅（過去の誤差）はマウスを乗せると表示 -->
-        <div id="kpi-hz-wrap" class="fsland-row hidden" title="新方式（試験運用）"><span class="lb"><i class="ti ti-flask"></i> 新方式（試験）</span><span class="vl"><b id="kpi-hz-amount" class="num" style="color:var(--lb-bubble);">¥0</b><em id="kpi-hz-rate" style="color:var(--lb-bubble);">0%</em></span>
-          <div id="kpi-hz-stack" style="display:none"></div><p id="kpi-hz-range" style="display:none"></p></div>
+        <div id="kpi-hz-wrap" class="hidden">
+          <div class="fsland-row" title="受注済み（S）"><span class="lb">受注済み</span><span class="vl"><b id="kpi-hz-won" class="num">¥0</b></span></div>
+          <div class="fsland-row" title="今ある案件 × その月のうちに受注する確率"><span class="lb">今ある案件から</span><span class="vl"><b id="kpi-hz-base" class="num">¥0</b></span></div>
+          <div class="fsland-row" title="翌月以降に予定している案件の前倒し・E（実施予定）から"><span class="lb">前倒し・E</span><span class="vl"><b id="kpi-hz-pull" class="num">¥0</b></span></div>
+          <div class="fsland-row" title="今のパイプラインに無い、これから入る受注の見込み（過去の平均）"><span class="lb">これから入る見込み</span><span class="vl"><b id="kpi-hz-nb" class="num">¥0</b></span></div>
+          <div class="fsland-row" id="kpi-hzs-wrap" title="季節性つき：これから入る見込みを、去年の同じ月の伸びで補正した参考値（判定には使わない）"><span class="lb" style="color:#7c3aed;"><i class="ti ti-chart-line"></i> 季節性つき</span><span class="vl"><b id="kpi-hzs-amount" class="num" style="color:#7c3aed;">¥0</b><em id="kpi-hzs-rate" style="color:#7c3aed;">0%</em></span></div>
+          <p id="kpi-hz-range" style="display:none"></p>
+        </div>
       </div>
       <!-- 達成可能性バッジ -->
       <div id="kpi-achieve-badge" class="mt-2 text-center text-xs font-bold px-2 py-1 rounded-lg"></div>
@@ -2074,12 +2078,15 @@ function uixRenderFsSummary(totals, tSrate, tLrate, tLErate, months, pipe) {
   const bar = document.getElementById('uixS-bar');
   if (bar) bar.style.width = Math.min(tSrate * 100, 100) + '%';
 
-  set('uixL-amount', fmt(totals.land));
-  set('uixL-meta', '達成見込み <b style="color:var(--uix-primary)">' + pct(tLrate) + '</b>・E込み最大 ' + fmt(totals.land + totals.landE) + '（' + pct(tLErate) + '）'
-    // ★ 2026-10-02 新方式（試験運用）を併記
-    + (_hzLast ? '<br><span style="color:var(--lb-bubble);font-weight:600;"><i class="ti ti-flask"></i> 新方式 ' + fmt(_hzLast.total)
-      + (totals.target > 0 ? '（' + pct(_hzLast.total / totals.target) + '）' : '')
-      + (_hzLast.band > 0 ? '・幅 ' + fmt(Math.max(_hzLast.won, _hzLast.total - _hzLast.band)) + '〜' + fmt(_hzLast.total + _hzLast.band) : '') + '</span>' : ''));
+  // ★ 2026-12-02 メインを新方式に切り替え（現行・E込み最大は削除）。その下に季節性つきを併記
+  const hz = totals.hz, hzS = totals.hzS;
+  set('uixL-amount', fmt(totals.landMain));
+  set('uixL-meta', hz
+    ? ('達成見込み <b style="color:var(--uix-primary)">' + (totals.target > 0 ? pct(tLrate) : '—') + '</b>'
+      + (hz.band > 0 ? '・幅 ' + fmt(Math.max(hz.won, hz.total - hz.band)) + '〜' + fmt(hz.total + hz.band) : '')
+      + (hzS ? '<br><span style="color:#7c3aed;font-weight:600;"><i class="ti ti-chart-line"></i> 季節性つき ' + fmt(hzS.total)
+        + (totals.target > 0 ? '（' + pct(hzS.total / totals.target) + '）' : '') + '</span>' : ''))
+    : ('達成見込み <b style="color:var(--uix-primary)">' + pct(tLrate) + '</b><br><span style="color:#a8b2c1;">新方式の学習データが足りない期間のため、現行の計算で代用</span>'));
 
   const remain = totals.target - totals.s;
   const rEl = document.getElementById('uixRemain');
@@ -2114,7 +2121,7 @@ function uixRenderFsSummary(totals, tSrate, tLrate, tLErate, months, pipe) {
   }
 
   // ★ 2026-09-27 変更: 達成可能性は文言ではなく「着地予想 ÷ 目標」の％で表示
-  //   色は既存バッジと同じ判定（100%以上＝緑／E込みなら届く＝黄／届かない＝赤）。判定の文言はツールチップに残す
+  //   色は既存バッジと同じ判定（100%以上＝緑／幅の上側なら届く＝黄／届かない＝赤）※2026-12-02 新方式で判定。判定の文言はツールチップに残す
   const b = document.getElementById('uixBadge');
   if (b) {
     if (totals.target > 0) {
@@ -2122,7 +2129,7 @@ function uixRenderFsSummary(totals, tSrate, tLrate, tLErate, months, pipe) {
       b.className = 'uix-mid num ' + (tLrate >= 1 ? 'uix-up' : tLErate >= 1 ? 'uix-warn' : 'uix-down');
       const src = document.getElementById('kpi-achieve-badge');
       b.title = src ? src.textContent.trim() : '';
-      set('uixBadge-meta', '着地予想 ÷ 目標<br>' + fmt(totals.land) + ' / ' + fmt(totals.target));
+      set('uixBadge-meta', '着地予想 ÷ 目標<br>' + fmt(totals.landMain) + ' / ' + fmt(totals.target));
     } else {
       b.textContent = '—';
       b.className = 'uix-mid num uix-flat';
@@ -4559,8 +4566,16 @@ function render() {
   const tJrate = tJneed>0 ? totals.j/tJneed : 0;
   const tYrate = tYneed>0 ? totals.y/tYneed : 0;
   const tSrate = totals.target>0 ? totals.s/totals.target : 0;
-  const tLrate  = totals.target>0 ? totals.land/totals.target : 0;
-  const tLErate = totals.target>0 ? (totals.land+totals.landE)/totals.target : 0;
+  // ★ 2026-12-02 着地予想のメインを新方式（残り週数別）へ。季節性つきは参考として併記。
+  //   学習データが足りない期間（スナップショットが2か月分そろう前・FY2025の古い月など）だけ現行で代用する。
+  //   tLErate は「幅の上側（新方式＋過去の誤差）÷ 目標」＝達成可能性バッジの📋判定に使う。
+  const _hzMain = (() => { try { const md = _hzModel(); if (!md || md.insufficient) return null; return _hzForecastPeriod(months, {}, currentSnapMember || null); } catch (e) { console.error('[新方式] 計算エラー:', e); return null; } })();
+  const _hzSea  = _hzMain ? (() => { try { return _hzForecastPeriod(months, { season: true }, currentSnapMember || null); } catch (e) { return null; } })() : null;
+  totals.landMain = _hzMain ? _hzMain.total : totals.land;
+  totals.landHi   = _hzMain ? _hzMain.total + _hzMain.band : totals.land + totals.landE;
+  totals.hz = _hzMain; totals.hzS = _hzSea;
+  const tLrate  = totals.target>0 ? totals.landMain/totals.target : 0;
+  const tLErate = totals.target>0 ? totals.landHi/totals.target : 0;
 
   document.getElementById('kpi-target').textContent = fmt(totals.target);
   document.getElementById('kpi-s-amount').textContent = fmt(totals.s);
@@ -4572,50 +4587,31 @@ function render() {
 
   renderSekisaiKpi(totals);
 
-  const avgBizRatio = months.reduce((s,m) => s + getBizDaysRatio(m), 0) / months.length;
-  // BASE (D以上)
-  document.getElementById('kpi-land-amount').textContent = fmt(totals.land);
-  document.getElementById('kpi-land-rate').textContent = pct(tLrate);
+  // メイン：新方式（学習データが足りない期間だけ現行で代用）
+  document.getElementById('kpi-land-amount').textContent = fmt(totals.landMain);
+  document.getElementById('kpi-land-rate').textContent = totals.target > 0 ? pct(tLrate) : '';
   document.getElementById('kpi-land-rate').className = 'text-sm font-bold ' + landColor(tLrate);
-  document.getElementById('kpi-land-ratio').textContent = `残営業日比 ${(avgBizRatio*100).toFixed(0)}%`;
   const lb = document.getElementById('kpi-land-bar');
   lb.style.width = Math.min(tLrate*100, 100) + '%';
-  // E込み
-  document.getElementById('kpi-lande-amount').textContent = fmt(totals.land + totals.landE);
-  document.getElementById('kpi-lande-rate').textContent = pct(tLErate);
-  document.getElementById('kpi-lande-rate').className = 'text-sm font-bold ' + landColor(tLErate);
+  const _mainBox = document.getElementById('kpi-land-main');
+  if (_mainBox) _mainBox.title = _hzMain ? '新方式（残り週数別）の着地予想' : '新方式の学習データが足りない期間のため、現行の計算で代用しています';
 
-  // 🗓 タイミング補正後（参考・併記）。実測の当月決着率が採用されている時のみ表示
-  const _tst = _timingStats();
-  const _timedWrap = document.getElementById('kpi-land-timed-wrap');
-  if (_timedWrap) {
-    const _useTimed = _tst && _tst.settleRate !== null && _tst.due >= TIMING_MIN_SAMPLE
-                      && Math.round(totals.landTimed) !== Math.round(totals.land);
-    if (_useTimed) {
-      _timedWrap.classList.remove('hidden');
-      document.getElementById('kpi-land-timed').textContent = fmt(totals.landTimed);
-      const tTrate = totals.target > 0 ? totals.landTimed / totals.target : 0;
-      document.getElementById('kpi-land-timed-rate').textContent = pct(tTrate);
-      document.getElementById('kpi-land-timed-note').textContent = `（当月決着率 ${Math.round(_tst.settleRate * 100)}% 反映）`;
-    } else {
-      _timedWrap.classList.add('hidden');
-    }
-  }
-
-  // 達成可能性バッジ
+  // 達成可能性バッジ（新方式で判定：新方式 ≥ 目標＝確定圏／幅の上側 ≥ 目標＝あと少し／それ未満＝積み増し必要）
   const badge = document.getElementById('kpi-achieve-badge');
   if (tLrate >= 1) {
     badge.innerHTML = '<i class="ti ti-circle-check"></i> 確定圏';
     badge.className = 'mt-2 text-center text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700';
   } else if (tLErate >= 1) {
-    badge.innerHTML = '<i class="ti ti-clipboard-check"></i> E次第で達成可能';
+    badge.innerHTML = _hzMain
+      ? '<i class="ti ti-clipboard-check"></i> 幅の上側なら達成（あと ' + fmt(Math.max(0, totals.target - totals.landMain)) + '）'
+      : '<i class="ti ti-clipboard-check"></i> E次第で達成可能';
     badge.className = 'mt-2 text-center text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-700';
   } else {
     badge.innerHTML = '<i class="ti ti-alert-triangle"></i> 積み増し必要';
     badge.className = 'mt-2 text-center text-xs font-bold px-2 py-1 rounded-lg bg-red-100 text-red-700';
   }
   // ★ 2026-10-02 新方式（残り週数別・試験運用）を着地予想カードに併記（サマリー帯より先に計算）
-  try { _hzRenderKpi(totals.target, months); } catch (e) { console.error('_hzRenderKpi error:', e); }
+  try { _hzRenderKpi(totals.target, months, _hzMain, _hzSea); } catch (e) { console.error('_hzRenderKpi error:', e); }
   // ★ 2026-09-27 UI/UX改善: ① サマリー帯（上で計算した値をそのまま表示）
   try { uixRenderFsSummary(totals, tSrate, tLrate, tLErate, months, activePipeline); } catch (e) { console.error('uixRenderFsSummary error:', e); }
 
@@ -8866,10 +8862,7 @@ function openFsC2Modal() {
 }
 function renderFsKpiFunnelCards() {
   try { renderFsC2Card(); } catch (e) { console.error('renderFsC2Card error:', e); }
-  // 1行表示にした行へ、説明（新方式の幅・E込みの残営業日比・タイミング補正の注記）をマウスを乗せたときの表示として入れる
-  try { const rg = document.getElementById('kpi-hz-range'), w = document.getElementById('kpi-hz-wrap'); if (rg && w) w.title = '新方式（試験運用）\n' + (rg.textContent || '').trim(); } catch (e) {}
-  try { const ra = document.getElementById('kpi-land-ratio'), w = document.getElementById('fsland-row-e'); if (ra && w) w.title = 'E込み最大着地 ' + (ra.textContent || '').trim(); } catch (e) {}
-  try { const nt = document.getElementById('kpi-land-timed-note'), w = document.getElementById('kpi-land-timed-wrap'); if (nt && w) w.title = 'タイミング補正後（参考）' + (nt.textContent || '').trim(); } catch (e) {}
+  // （2026-12-02 新方式の幅は _hzRenderKpi がメインの数字の説明に入れる。E込み最大・タイミング補正は画面から削除）
   // プルダウン（目標 vs 受注実績）でメンバーを選んでいれば、その人の数字にする
   const ALL = window._fsstLastTotal;
   const mem = (typeof currentSnapMember !== 'undefined' && currentSnapMember) ? currentSnapMember : '';
@@ -10176,21 +10169,29 @@ function _renderLandingHierarchy(col) {
 
   // ★ 2026-10-02 新方式（残り週数別・試験運用）：ユニット・メンバー別（各月の所属ユニットへ振り分け）
   const _hzP = (() => { try { return _hzForecastPeriod(months, {}); } catch (e) { return null; } })();
+  // ★ 2026-12-02 季節性つき（参考）も同じ振り分けで併記
+  const _hzPS = _hzP ? (() => { try { return _hzForecastPeriod(months, { season: true }); } catch (e) { return null; } })() : null;
   const _hzU = {}, _hzM = {};
   let _hzTot = null;
   if (_hzP) {
-    _hzTot = { v: _hzP.total, now: _hzP.inM - _hzP.won + _hzP.pull, nb: _hzP.nb };
+    _hzTot = { v: _hzP.total, now: _hzP.inM - _hzP.won + _hzP.pull, nb: _hzP.nb, s: _hzPS ? _hzPS.total : null };
     _hzP.res.forEach(r => Object.entries(r.byOwner).forEach(([w, o]) => {
       const unit = _fsUnitForMonth(w, r.ym) || 'その他';
-      const addTo = (map, key) => { const x = map[key] = map[key] || { v: 0, now: 0, nb: 0 }; x.v += o.inM + o.pull + o.nb; x.now += o.inM - o.won + o.pull; x.nb += o.nb; };
+      const addTo = (map, key) => { const x = map[key] = map[key] || { v: 0, now: 0, nb: 0, s: 0 }; x.v += o.inM + o.pull + o.nb; x.now += o.inM - o.won + o.pull; x.nb += o.nb; };
       addTo(_hzU, unit); addTo(_hzM, unit + '|' + w);
     }));
+    if (_hzPS) _hzPS.res.forEach(r => Object.entries(r.byOwner).forEach(([w, o]) => {
+      const unit = _fsUnitForMonth(w, r.ym) || 'その他';
+      const addS = (map, key) => { const x = map[key] = map[key] || { v: 0, now: 0, nb: 0, s: 0 }; x.s += o.inM + o.pull + o.nb; };
+      addS(_hzU, unit); addS(_hzM, unit + '|' + w);
+    }));
   }
-  // 新方式のセル：予想額＋（今ある案件から・これから入る見込み）
+  // 着地予想（新方式）のセル：予想額＋（今ある案件から・これから入る見込み）＋季節性つき
   const hzCell = (x, strong) => {
     if (!_hzP) return '<td style="padding:5px 8px;font-size:11px;text-align:right;color:#a8b2c1;background:#f5f9ff;">—</td>';
-    const v = x || { v: 0, now: 0, nb: 0 };
-    return `<td style="padding:5px 8px;font-size:11px;text-align:right;white-space:nowrap;background:#f5f9ff;color:#0a5bd3;font-weight:${strong ? 700 : 600};">${fmt(v.v)}<div style="font-size:9px;color:#a8b2c1;font-weight:400;margin-top:1px;">今ある${fmt(v.now)}・見込み${fmt(v.nb)}</div></td>`;
+    const v = x || { v: 0, now: 0, nb: 0, s: 0 };
+    const sea = _hzPS && v.s != null ? `<div style="font-size:9px;color:#7c3aed;font-weight:600;margin-top:1px;">季節性 ${fmt(v.s)}</div>` : '';
+    return `<td style="padding:5px 8px;font-size:11px;text-align:right;white-space:nowrap;background:#f5f9ff;color:#0a5bd3;font-weight:${strong ? 700 : 600};">${fmt(v.v)}<div style="font-size:9px;color:#a8b2c1;font-weight:400;margin-top:1px;">今ある${fmt(v.now)}・見込み${fmt(v.nb)}</div>${sea}</td>`;
   };
 
   // ヘッダー（紫系）
@@ -10208,7 +10209,7 @@ function _renderLandingHierarchy(col) {
         <th style="${thS}">Min</th>
         <th style="${thS}">Mid</th>
         <th style="${thS}">Max</th>
-        <th style="${thS}background:#e8f1ff;color:#0a5bd3;" title="残り週数別の新しい着地予想（試験運用）。受注済みを含む">新方式（試験）</th>
+        <th style="${thS}background:#e8f1ff;color:#0a5bd3;" title="新方式（残り週数別）の着地予想。受注済みを含む。紫の行は季節性つき（参考）">着地予想（新方式）</th>
       </tr>
     </thead>`;
 
@@ -10457,7 +10458,7 @@ function _renderLandingHierarchy(col) {
 
   const note = `<p style="font-size:10px;color:#a8b2c1;margin-top:6px;">
     💡 各案件のセレクトボックスで <b style="color:#dc2626;">Min</b> / <b style="color:#d97706;">Mid</b> / <b style="color:#2575f0;">Max</b> / 該当なし を選択すると、メンバー・ユニット・合計のMin/Mid/Maxに自動集計されます（選択はブラウザに保存）<br>
-    🧪 <b style="color:#0a5bd3;">新方式（試験）</b>＝残り週数別の着地予想。受注済み＋今ある案件から＋これから入る見込み（過去にその人が取った“予定外の受注”の割合で配分）。現行の数字とは別に試験運用中です
+    🎯 <b style="color:#0a5bd3;">着地予想（新方式）</b>＝残り週数別の着地予想（2026-12-02 からメイン）。受注済み＋今ある案件から＋これから入る見込み（過去にその人が取った“予定外の受注”の割合で配分）。<b style="color:#7c3aed;">季節性</b>＝これから入る見込みを去年の同じ月の伸びで補正した参考値
   </p>`;
 
   // ============ 表示期間セレクタ（モーダル上部） ============
@@ -11024,31 +11025,30 @@ function _hzForecastPeriod(months, opt, member) {
   return { res, won, inM, pull, nb, total: inM + pull + nb, band, kNow: live.length ? Math.min(...live.map(r => r.k)) : 0, far: live.some(r => r.far) };
 }
 
-// 着地予想カードに新方式を併記
-function _hzRenderKpi(target, months) {
+// ★ 2026-12-02 着地予想カード：新方式がメイン。内訳（受注済み・今ある案件から・前倒し・E・見込み）と季節性つきを表示
+//   r／rs は render() で計算した新方式／季節性つき（学習データが足りない期間は null → 内訳を隠す）
+function _hzRenderKpi(target, months, r, rs) {
   const wrap = document.getElementById('kpi-hz-wrap'); if (!wrap) return;
-  wrap.classList.remove('hidden');
-  const model = _hzModel();
-  const amtEl = document.getElementById('kpi-hz-amount'), rateEl = document.getElementById('kpi-hz-rate');
-  const rangeEl = document.getElementById('kpi-hz-range'), stackEl = document.getElementById('kpi-hz-stack');
-  if (!model || model.insufficient) {
-    _hzLast = null;
-    amtEl.textContent = '—'; rateEl.textContent = '';
-    rangeEl.textContent = 'スナップショットが2か月分そろうと表示されます（学習データを準備中）';
-    stackEl.innerHTML = '';
-    return;
-  }
-  const r = _hzForecastPeriod(months, {}, currentSnapMember || null);
+  const rangeEl = document.getElementById('kpi-hz-range');
   _hzLast = r ? { ...r, target } : null;
-  if (!r) { amtEl.textContent = '—'; rateEl.textContent = ''; rangeEl.textContent = ''; stackEl.innerHTML = ''; return; }
-  amtEl.textContent = fmt(r.total);
-  rateEl.textContent = target > 0 ? pct(r.total / target) : '';
+  if (!r) { wrap.classList.add('hidden'); if (rangeEl) rangeEl.textContent = ''; return; }
+  wrap.classList.remove('hidden');
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   const base = r.inM - r.won;   // 受注済みを除いた「今ある案件から」
-  const seg = (v, c, t) => v > 0 && r.total > 0 ? `<span title="${t} ${fmt(v)}" style="display:block;height:100%;width:${v / r.total * 100}%;background:${c};"></span>` : '';
-  stackEl.innerHTML = seg(r.won, 'var(--success)', '受注済み') + seg(base, 'var(--lb-bubble)', '今ある案件から') + seg(r.pull, '#86b6ef', '前倒し・Eから') + seg(r.nb, 'var(--lb-bench)', 'これから入る見込み');
+  set('kpi-hz-won', fmt(r.won));
+  set('kpi-hz-base', fmt(base));
+  set('kpi-hz-pull', fmt(r.pull));
+  set('kpi-hz-nb', fmt(r.nb));
+  const sw = document.getElementById('kpi-hzs-wrap');
+  if (rs && sw) {
+    sw.style.display = '';
+    set('kpi-hzs-amount', fmt(rs.total));
+    set('kpi-hzs-rate', target > 0 ? pct(rs.total / target) : '');
+  } else if (sw) sw.style.display = 'none';
   const lo = Math.max(r.won, r.total - r.band), hi = r.total + r.band;
-  rangeEl.innerHTML = (r.band > 0 ? `幅 ${fmt(lo)}〜${fmt(hi)}（過去の誤差）` : '') +
-    `<br>受注済 ${fmt(r.won)}・今ある案件 ${fmt(base)}・前倒し/E ${fmt(r.pull)}・見込み ${fmt(r.nb)}` + (r.far ? '<br>※ 8週より先の月は目安' : '');
+  if (rangeEl) rangeEl.textContent = (r.band > 0 ? `幅 ${fmt(lo)}〜${fmt(hi)}（過去の誤差）` : '') + (r.far ? '　※ 8週より先の月は目安' : '');
+  const mainBox = document.getElementById('kpi-land-main');
+  if (mainBox && r.band > 0) mainBox.title = '新方式（残り週数別）の着地予想\n幅 ' + fmt(lo) + '〜' + fmt(hi) + '（過去の誤差）' + (r.far ? '\n※ 8週より先の月は目安' : '');
 }
 
 // 勝率設定画面：新方式が学習した確率表
